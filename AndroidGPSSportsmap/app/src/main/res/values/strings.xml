@@ -1,3 +1,4 @@
 <resources>
     <string name="app_name">AndroidGPSSportsmap</string>
+    <string name="google_maps_key">AIzaSyBVQu1NKYsNd9ZIQxlBoIm9S_xUsraMuIE</string>
 </resources>

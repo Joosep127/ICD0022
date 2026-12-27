@@ -1,31 +1,46 @@
 package com.example.androidgpssportsmap.api
 
+import com.example.androidgpssportsmap.model.RenewRefreshTokenRequest
+import com.example.androidgpssportsmap.model.CredentialRequest
 import com.google.gson.JsonElement
 import retrofit2.Response
 import retrofit2.http.Body
 import retrofit2.http.DELETE
 import retrofit2.http.GET
+import retrofit2.http.Header
 import retrofit2.http.POST
 import retrofit2.http.PUT
 import retrofit2.http.Path
+import retrofit2.http.Query
 import retrofit2.http.QueryMap
 
-// JsonElement stands in for the request/response DTOs until the backend's
-// field names are confirmed. It accepts any JSON object or array.
 interface ApiService {
 
     // Account
     @POST("account/Register")
-    suspend fun register(@Body body: JsonElement): JsonElement
+    suspend fun register(
+        @Query("jwtExpiresInSeconds") jwtExpiresInSeconds: Int,
+        @Query("refreshTokenExpiresInSeconds") refreshTokenExpiresInSeconds: Int,
+        @Body body: CredentialRequest
+    ): JsonElement
 
     @POST("account/Login")
-    suspend fun login(@Body body: JsonElement): JsonElement
+    suspend fun login(
+        @Query("jwtExpiresInSeconds") jwtExpiresInSeconds: Int,
+        @Query("refreshTokenExpiresInSeconds") refreshTokenExpiresInSeconds: Int,
+        @Body body: CredentialRequest
+    ): JsonElement
 
     @GET("account/Me")
     suspend fun me(): JsonElement
 
     @POST("account/RenewRefreshToken")
-    suspend fun renewRefreshToken(@Body body: JsonElement): JsonElement
+    suspend fun renewRefreshToken(
+        @Header("Authorization") authorization: String,
+        @Query("jwtExpiresInSeconds") jwtExpiresInSeconds: Int,
+        @Query("refreshTokenExpiresInSeconds") refreshTokenExpiresInSeconds: Int,
+        @Body body: RenewRefreshTokenRequest
+    ): JsonElement
 
     @POST("account/Logout")
     suspend fun logout(@Body body: JsonElement): Response<Unit>
