@@ -12,9 +12,11 @@ import com.example.androidgpssportsmap.utils.initPrefs
 import com.example.androidgpssportsmap.utils.isAuthenticated
 import android.Manifest
 import android.content.pm.PackageManager
+import android.graphics.Color
 import android.text.Spannable
 import android.text.SpannableString
 import android.text.style.RelativeSizeSpan
+import androidx.activity.SystemBarStyle
 import androidx.core.app.ActivityCompat
 
 import com.google.android.gms.location.FusedLocationProviderClient
@@ -49,11 +51,11 @@ class MainActivity : AppCompatActivity(), OnMapReadyCallback {
         }
         enableEdgeToEdge()
         setContentView(R.layout.activity_main)
-        ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.main_drawer)) { v, insets ->
-            val systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
-            v.setPadding(systemBars.left, systemBars.top, systemBars.right, systemBars.bottom)
-            insets
-        }
+//        ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.main_drawer)) { v, insets ->
+//            val systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
+//            v.setPadding(systemBars.left, systemBars.top, systemBars.right, systemBars.bottom)
+//            insets
+//        }
 
         fusedLocationClient = LocationServices.getFusedLocationProviderClient(this)
 
@@ -157,6 +159,7 @@ class MainActivity : AppCompatActivity(), OnMapReadyCallback {
     override fun onMapReady(googleMap: GoogleMap) {
         mMap = googleMap
         mMap.uiSettings.isCompassEnabled = false
+        mMap.uiSettings.isMyLocationButtonEnabled = false
 
         val compassButton = findViewById<Button>(R.id.compass_button)
 
