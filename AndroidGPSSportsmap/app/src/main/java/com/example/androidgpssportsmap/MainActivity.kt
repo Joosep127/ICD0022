@@ -12,6 +12,9 @@ import com.example.androidgpssportsmap.utils.initPrefs
 import com.example.androidgpssportsmap.utils.isAuthenticated
 import android.Manifest
 import android.content.pm.PackageManager
+import android.text.Spannable
+import android.text.SpannableString
+import android.text.style.RelativeSizeSpan
 import androidx.core.app.ActivityCompat
 
 import com.google.android.gms.location.FusedLocationProviderClient
@@ -22,10 +25,17 @@ import com.google.android.gms.maps.OnMapReadyCallback
 import com.google.android.gms.maps.SupportMapFragment
 import com.google.android.gms.maps.model.CameraPosition
 import com.google.android.gms.maps.model.LatLng
+import com.google.android.gms.location.LocationRequest
+import com.google.android.gms.location.LocationCallback
+import com.google.android.gms.location.LocationResult
+import com.google.android.gms.location.Priority
 
 
 class MainActivity : AppCompatActivity(), OnMapReadyCallback {
 
+    private var isFollowing = false
+    private lateinit var locationRequest: LocationRequest
+    private lateinit var locationCallback: LocationCallback
     private lateinit var mMap: GoogleMap
     private lateinit var fusedLocationClient: FusedLocationProviderClient
 
@@ -51,6 +61,23 @@ class MainActivity : AppCompatActivity(), OnMapReadyCallback {
             .findFragmentById(R.id.map) as? SupportMapFragment
 
         mapFragment?.getMapAsync(this)
+
+        locationCallback = object : LocationCallback() {
+            override fun onLocationResult(locationResult: LocationResult) {
+                for (location in locationResult.locations) {
+                    if (isFollowing) {
+                        val position = LatLng(
+                            location.latitude,
+                            location.longitude
+                        )
+
+                        mMap.animateCamera(
+                            CameraUpdateFactory.newLatLng(position)
+                        )
+                    }
+                }
+            }
+        }
 
     }
 
@@ -150,8 +177,24 @@ class MainActivity : AppCompatActivity(), OnMapReadyCallback {
 
         val followButton = findViewById<Button>(R.id.follow_button)
 
+        followButton.text = SpannableString("◎").apply {
+            setSpan(
+                RelativeSizeSpan(1f),
+                0,
+                1,
+                Spannable.SPAN_EXCLUSIVE_EXCLUSIVE
+            )
+        }
+        
         followButton.setOnClickListener {
-            focusOnLocation()
+            isFollowing = !isFollowing
+            updateFollowButton()
+
+            if (isFollowing) {
+                startFollowing()
+            } else {
+                stopFollowing()
+            }
         }
 
         if (
@@ -173,6 +216,54 @@ class MainActivity : AppCompatActivity(), OnMapReadyCallback {
                 )
             )
         }
+
+        mMap.setOnCameraMoveStartedListener { reason ->
+            if (reason == GoogleMap.OnCameraMoveStartedListener.REASON_GESTURE) {
+                isFollowing = false
+                stopFollowing()
+                updateFollowButton()
+            }
+        }
+    }
+
+    private fun updateFollowButton() {
+        val followButton = findViewById<Button>(R.id.follow_button)
+
+        followButton.text = if (isFollowing) {
+            "◉"
+        } else {
+            "◎"
+        }
+    }
+
+    private fun startFollowing() {
+        if (
+            ActivityCompat.checkSelfPermission(
+                this,
+                Manifest.permission.ACCESS_FINE_LOCATION
+            ) != PackageManager.PERMISSION_GRANTED &&
+            ActivityCompat.checkSelfPermission(
+                this,
+                Manifest.permission.ACCESS_COARSE_LOCATION
+            ) != PackageManager.PERMISSION_GRANTED
+        ) {
+            return
+        }
+
+        locationRequest = LocationRequest.Builder(
+            Priority.PRIORITY_HIGH_ACCURACY,
+            1000L
+        ).build()
+
+        fusedLocationClient.requestLocationUpdates(
+            locationRequest,
+            locationCallback,
+            mainLooper
+        )
+    }
+
+    private fun stopFollowing() {
+        fusedLocationClient.removeLocationUpdates(locationCallback)
     }
 
 
