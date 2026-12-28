@@ -16,6 +16,9 @@ import android.graphics.Color
 import android.text.Spannable
 import android.text.SpannableString
 import android.text.style.RelativeSizeSpan
+import android.view.MotionEvent
+import android.view.View
+import android.widget.LinearLayout
 import androidx.activity.SystemBarStyle
 import androidx.core.app.ActivityCompat
 
@@ -35,35 +38,45 @@ import com.google.android.gms.location.Priority
 
 class MainActivity : AppCompatActivity(), OnMapReadyCallback {
 
+    private var startX = 0f
+    private var startY = 0f
+
     private var isFollowing = false
     private lateinit var locationRequest: LocationRequest
     private lateinit var locationCallback: LocationCallback
     private lateinit var mMap: GoogleMap
     private lateinit var fusedLocationClient: FusedLocationProviderClient
+    private val locationPermissionRequest =
+        registerForActivityResult(
+            ActivityResultContracts.RequestMultiplePermissions()
+        ) { permissions ->
+            val fineLocation = permissions[Manifest.permission.ACCESS_FINE_LOCATION] == true
+            val coarseLocation = permissions[Manifest.permission.ACCESS_COARSE_LOCATION] == true
+
+            if (fineLocation || coarseLocation) {
+                enableLocation()
+            }
+        }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        //// Authentication thing
         initPrefs(this)
         if (!isAuthenticated()) {
             startActivity(Intent(this, LoginActivity::class.java))
             finish()
             return
         }
+        ////
         enableEdgeToEdge()
         setContentView(R.layout.activity_main)
-//        ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.main_drawer)) { v, insets ->
-//            val systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
-//            v.setPadding(systemBars.left, systemBars.top, systemBars.right, systemBars.bottom)
-//            insets
-//        }
 
+
+        //// Location and Map initalization thing
         fusedLocationClient = LocationServices.getFusedLocationProviderClient(this)
-
         val mapFragment = supportFragmentManager
             .findFragmentById(R.id.map) as? SupportMapFragment
-
         mapFragment?.getMapAsync(this)
-
         locationCallback = object : LocationCallback() {
             override fun onLocationResult(locationResult: LocationResult) {
                 for (location in locationResult.locations) {
@@ -80,21 +93,40 @@ class MainActivity : AppCompatActivity(), OnMapReadyCallback {
                 }
             }
         }
+        ////
 
-    }
 
-    private val locationPermissionRequest =
-        registerForActivityResult(
-            ActivityResultContracts.RequestMultiplePermissions()
-        ) { permissions ->
-            val fineLocation = permissions[Manifest.permission.ACCESS_FINE_LOCATION] == true
-            val coarseLocation = permissions[Manifest.permission.ACCESS_COARSE_LOCATION] == true
+        //// Drawer Open
+        val botBar = findViewById<LinearLayout>(R.id.bottom_stats)
+        val drawer = findViewById<androidx.drawerlayout.widget.DrawerLayout>(R.id.main_drawer)
 
-            if (fineLocation || coarseLocation) {
-                enableLocation()
+        botBar.setOnTouchListener { v, event ->
+            when (event.action) {
+                MotionEvent.ACTION_DOWN -> {
+                    startX = event.x
+                    startY = event.y
+                    true
+                }
+
+                MotionEvent.ACTION_UP -> {
+                    val endX = event.x
+                    val endY = event.y
+                    val deltaX = endX - startX
+                    val deltaY = endY - startY
+
+                    if (Math.abs(deltaX) > Math.abs(deltaY)) {
+                        if (deltaX > 0.5) {
+                            drawer.open()
+                        }
+                    }
+                    true
+                }
+                else -> false
             }
         }
 
+
+    }
     private fun enableLocation() {
         if (
             ActivityCompat.checkSelfPermission(
@@ -120,37 +152,6 @@ class MainActivity : AppCompatActivity(), OnMapReadyCallback {
 
                 mMap.moveCamera(
                     CameraUpdateFactory.newLatLngZoom(position, 17f)
-                )
-            }
-        }
-    }
-
-    private fun focusOnLocation() {
-        if (
-            ActivityCompat.checkSelfPermission(
-                this,
-                Manifest.permission.ACCESS_FINE_LOCATION
-            ) != PackageManager.PERMISSION_GRANTED &&
-            ActivityCompat.checkSelfPermission(
-                this,
-                Manifest.permission.ACCESS_COARSE_LOCATION
-            ) != PackageManager.PERMISSION_GRANTED
-        ) {
-            return
-        }
-
-        fusedLocationClient.lastLocation.addOnSuccessListener { location ->
-            if (location != null) {
-                val position = LatLng(
-                    location.latitude,
-                    location.longitude
-                )
-
-                mMap.animateCamera(
-                    CameraUpdateFactory.newLatLngZoom(
-                        position,
-                        17f
-                    )
                 )
             }
         }
@@ -228,7 +229,6 @@ class MainActivity : AppCompatActivity(), OnMapReadyCallback {
             }
         }
     }
-
     private fun updateFollowButton() {
         val followButton = findViewById<Button>(R.id.follow_button)
 
@@ -238,7 +238,6 @@ class MainActivity : AppCompatActivity(), OnMapReadyCallback {
             "◎"
         }
     }
-
     private fun startFollowing() {
         if (
             ActivityCompat.checkSelfPermission(
@@ -264,7 +263,6 @@ class MainActivity : AppCompatActivity(), OnMapReadyCallback {
             mainLooper
         )
     }
-
     private fun stopFollowing() {
         fusedLocationClient.removeLocationUpdates(locationCallback)
     }
