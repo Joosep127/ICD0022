@@ -12,9 +12,9 @@ import com.google.gson.JsonObject
 val JWTEXPIRE = 3600
 val REFRESHEXPIRE = 86400
 
-lateinit var prefs: SharedPreferences
-fun initPrefs(context: Context) {
-    prefs = context.getSharedPreferences(
+private lateinit var authPrefs: SharedPreferences
+fun initAuthPrefs(context: Context) {
+    authPrefs = context.getSharedPreferences(
         "auth",
         Context.MODE_PRIVATE
     )
@@ -76,7 +76,7 @@ suspend fun logout() {
     try {
         Connection.api.logout(body)
     } finally {
-        prefs.edit().clear().apply()
+        authPrefs.edit().clear().apply()
     }
 }
 
@@ -84,16 +84,16 @@ private fun saveTokens(response: JsonElement) {
     val json = response.asJsonObject
     val access = checkNotNull(json.get("jwt")) { "No 'token' in reply" }
     val refresh = checkNotNull(json.get("refreshToken")) { "No 'refreshToken' in reply" }
-    prefs.edit()
+    authPrefs.edit()
         .putString("access_token", access.asString)
         .putString("refresh_token", refresh.asString)
         .putLong("last_used", System.currentTimeMillis())
         .apply()
 }
 
-private fun readToken(key: String): String {
-    val value = prefs.getString(key, null) ?: return ""
+fun readToken(key: String): String {
+    val value = authPrefs.getString(key, null) ?: return ""
     val now = System.currentTimeMillis()
-    prefs.edit().putLong("last_used", now).apply()
+    authPrefs.edit().putLong("last_used", now).apply()
     return value
 }

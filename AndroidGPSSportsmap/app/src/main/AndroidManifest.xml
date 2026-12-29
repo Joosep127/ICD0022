@@ -31,6 +31,9 @@
         <activity
             android:name=".LoginActivity"
             android:exported="false" />
+        <activity
+            android:name=".SessionPopup"
+            android:exported="false" />
     </application>
 
 </manifest>

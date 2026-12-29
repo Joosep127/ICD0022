@@ -8,7 +8,6 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
-import com.example.androidgpssportsmap.utils.initPrefs
 import com.example.androidgpssportsmap.utils.isAuthenticated
 import android.Manifest
 import android.content.pm.PackageManager
@@ -19,8 +18,14 @@ import android.text.style.RelativeSizeSpan
 import android.view.MotionEvent
 import android.view.View
 import android.widget.LinearLayout
+import android.widget.PopupMenu
+import android.widget.PopupWindow
 import androidx.activity.SystemBarStyle
 import androidx.core.app.ActivityCompat
+import androidx.lifecycle.lifecycleScope
+import com.example.androidgpssportsmap.utils.getSessionTypes
+import com.example.androidgpssportsmap.utils.initAuthPrefs
+import com.example.androidgpssportsmap.utils.initSessionPrefs
 
 import com.google.android.gms.location.FusedLocationProviderClient
 import com.google.android.gms.location.LocationServices
@@ -34,6 +39,8 @@ import com.google.android.gms.location.LocationRequest
 import com.google.android.gms.location.LocationCallback
 import com.google.android.gms.location.LocationResult
 import com.google.android.gms.location.Priority
+import com.google.gson.JsonObject
+import kotlinx.coroutines.launch
 
 
 class MainActivity : AppCompatActivity(), OnMapReadyCallback {
@@ -57,11 +64,12 @@ class MainActivity : AppCompatActivity(), OnMapReadyCallback {
                 enableLocation()
             }
         }
+    lateinit var sessionTypes: JsonObject
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         //// Authentication thing
-        initPrefs(this)
+        initAuthPrefs(this)
         if (!isAuthenticated()) {
             startActivity(Intent(this, LoginActivity::class.java))
             finish()
@@ -71,6 +79,11 @@ class MainActivity : AppCompatActivity(), OnMapReadyCallback {
         enableEdgeToEdge()
         setContentView(R.layout.activity_main)
 
+        lifecycleScope.launch {
+            if (getSessionTypes() != null) {
+                sessionTypes = getSessionTypes()!!
+            }
+        }
 
         //// Location and Map initalization thing
         fusedLocationClient = LocationServices.getFusedLocationProviderClient(this)
@@ -124,8 +137,18 @@ class MainActivity : AppCompatActivity(), OnMapReadyCallback {
                 else -> false
             }
         }
+        ////
 
 
+
+        //// Movement Management
+        initSessionPrefs(this)
+        val newMovButton = findViewById<Button>(R.id.new_session_button)
+        newMovButton.setOnClickListener {
+            val intent = Intent(this, SessionPopup::class.java)
+            intent.putExtra("sessionTypes", sessionTypes.toString())
+            startActivity(intent)
+        }
     }
     private fun enableLocation() {
         if (
@@ -189,7 +212,7 @@ class MainActivity : AppCompatActivity(), OnMapReadyCallback {
                 Spannable.SPAN_EXCLUSIVE_EXCLUSIVE
             )
         }
-        
+
         followButton.setOnClickListener {
             isFollowing = !isFollowing
             updateFollowButton()
@@ -266,6 +289,4 @@ class MainActivity : AppCompatActivity(), OnMapReadyCallback {
     private fun stopFollowing() {
         fusedLocationClient.removeLocationUpdates(locationCallback)
     }
-
-
 }

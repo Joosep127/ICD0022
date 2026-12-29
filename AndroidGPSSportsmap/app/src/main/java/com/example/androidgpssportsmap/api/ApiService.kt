@@ -2,6 +2,7 @@ package com.example.androidgpssportsmap.api
 
 import com.example.androidgpssportsmap.model.RenewRefreshTokenRequest
 import com.example.androidgpssportsmap.model.CredentialRequest
+import com.example.androidgpssportsmap.model.SessionRequest
 import com.google.gson.JsonElement
 import retrofit2.Response
 import retrofit2.http.Body
@@ -45,18 +46,23 @@ interface ApiService {
     @POST("account/Logout")
     suspend fun logout(@Body body: JsonElement): Response<Unit>
 
-    // Recordings
     @GET("recordings/types")
-    suspend fun getRecordingTypes(): JsonElement
+    suspend fun getRecordingTypes(
+        @Header("Authorization") authorization: String,
+    ): Response<JsonElement>
 
     @GET("recordings/settings")
     suspend fun getRecordingSettings(): JsonElement
 
     @POST("recordings")
-    suspend fun startRecording(@Body body: JsonElement): JsonElement
+    suspend fun startRecording(
+        @Header("Authorization") authorization: String,
+        @Body body: SessionRequest): JsonElement
 
     @GET("recordings/current")
-    suspend fun getCurrentRecording(): JsonElement
+    suspend fun getCurrentRecording(
+        @Header("Authorization") authorization: String
+    ): JsonElement
 
     @POST("recordings/{id}/locations")
     suspend fun uploadLocations(
