@@ -4,7 +4,6 @@ data class SessionType(
     val id: Int,
     val movementType: String,
     val name: String,
-    val localizationKey: String,
     val fastPaceSecondsPerKilometer: Int,
     val slowPaceSecondsPerKilometer: Int
 ) {

@@ -26,6 +26,8 @@ import androidx.lifecycle.lifecycleScope
 import com.example.androidgpssportsmap.utils.getSessionTypes
 import com.example.androidgpssportsmap.utils.initAuthPrefs
 import com.example.androidgpssportsmap.utils.initSessionPrefs
+import com.example.androidgpssportsmap.utils.logout
+import com.example.androidgpssportsmap.utils.renew
 
 import com.google.android.gms.location.FusedLocationProviderClient
 import com.google.android.gms.location.LocationServices
@@ -41,6 +43,7 @@ import com.google.android.gms.location.LocationResult
 import com.google.android.gms.location.Priority
 import com.google.gson.JsonObject
 import kotlinx.coroutines.launch
+import org.json.JSONArray
 
 
 class MainActivity : AppCompatActivity(), OnMapReadyCallback {
@@ -64,26 +67,26 @@ class MainActivity : AppCompatActivity(), OnMapReadyCallback {
                 enableLocation()
             }
         }
-    lateinit var sessionTypes: JsonObject
+    lateinit var sessionTypes: JSONArray
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        //// Authentication thing
+        //// Async auth check, api calls
         initAuthPrefs(this)
-        if (!isAuthenticated()) {
-            startActivity(Intent(this, LoginActivity::class.java))
-            finish()
-            return
-        }
-        ////
-        enableEdgeToEdge()
-        setContentView(R.layout.activity_main)
-
         lifecycleScope.launch {
+            if (!isAuthenticated() || !renew()) {
+                logout()
+                startActivity(Intent(this@MainActivity, LoginActivity::class.java))
+                finish()
+                return@launch
+            }
             if (getSessionTypes() != null) {
                 sessionTypes = getSessionTypes()!!
             }
         }
+        ////
+        enableEdgeToEdge()
+        setContentView(R.layout.activity_main)
 
         //// Location and Map initalization thing
         fusedLocationClient = LocationServices.getFusedLocationProviderClient(this)

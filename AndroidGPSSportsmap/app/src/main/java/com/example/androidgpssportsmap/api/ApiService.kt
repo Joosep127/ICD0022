@@ -41,15 +41,13 @@ interface ApiService {
         @Query("jwtExpiresInSeconds") jwtExpiresInSeconds: Int,
         @Query("refreshTokenExpiresInSeconds") refreshTokenExpiresInSeconds: Int,
         @Body body: RenewRefreshTokenRequest
-    ): JsonElement
+    ): Response<JsonElement>
 
     @POST("account/Logout")
     suspend fun logout(@Body body: JsonElement): Response<Unit>
 
     @GET("recordings/types")
-    suspend fun getRecordingTypes(
-        @Header("Authorization") authorization: String,
-    ): Response<JsonElement>
+    suspend fun getRecordingTypes(@Header("Authorization") authorization: String): Response<JsonElement>
 
     @GET("recordings/settings")
     suspend fun getRecordingSettings(): JsonElement

@@ -5,9 +5,11 @@ import android.content.SharedPreferences
 import android.util.Log
 import com.example.androidgpssportsmap.api.Connection
 import com.example.androidgpssportsmap.model.SessionRequest
+import com.google.gson.JsonArray
 import com.google.gson.JsonObject
 import kotlin.uuid.ExperimentalUuidApi
 import kotlin.uuid.Uuid
+import org.json.JSONArray
 
 lateinit var sessionPrefs: SharedPreferences
 fun initSessionPrefs(context: Context) {
@@ -17,13 +19,17 @@ fun initSessionPrefs(context: Context) {
     )
 }
 
-suspend fun getSessionTypes(): JsonObject? {
+suspend fun getSessionTypes(): JSONArray? {
     try {
-        val response = Connection.api.getRecordingTypes(authorization = readToken("access_token"))
+        val accessToken = readToken("access_token")
+        val response = Connection.api.getRecordingTypes(
+            authorization = "Bearer $accessToken"
+        )
 
         if (response.isSuccessful) {
-            return response.body()!!.asJsonObject
+            return JSONArray(response.body()!!.toString())
         } else {
+            Log.d("API", readToken("access_token"))
             Log.e("API", "getRecordingTypes failed: HTTP ${response.code()} - ${response}")
         }
     } catch (e: Exception) {
@@ -58,7 +64,6 @@ suspend fun startSession(name: String, sessionTypeId: Int, fpace: Int, space: In
     } else if (hasCurrent()) {
         return null
     }
-    renew()
     val sessionId = Uuid.random().toString()
     sessionPrefs.edit().putString("sessionId", sessionId)
 

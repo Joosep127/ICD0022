@@ -3,6 +3,7 @@ package com.example.androidgpssportsmap.utils
 import android.content.Context
 import com.example.androidgpssportsmap.model.RenewRefreshTokenRequest
 import android.content.SharedPreferences
+import android.util.Log
 import com.example.androidgpssportsmap.api.Connection
 import com.example.androidgpssportsmap.model.CredentialRequest
 import com.google.gson.JsonElement
@@ -24,13 +25,14 @@ fun isAuthenticated(): Boolean {
     return readToken("access_token") != ""
 }
 
-suspend fun renew() {
+suspend fun renew(): Boolean {
     val accessToken = readToken("access_token")
     val refreshToken = readToken("refresh_token")
 
     if (accessToken.isEmpty() || refreshToken.isEmpty()) {
-        return
+        return false
     }
+
 
     val response = Connection.api.renewRefreshToken(
         authorization = "Bearer $accessToken",
@@ -41,8 +43,11 @@ suspend fun renew() {
             refreshToken = refreshToken
         )
     )
-
-    saveTokens(response)
+    if (response.isSuccessful) {
+        saveTokens(response.body()!!)
+        return true
+    }
+    return false
 }
 suspend fun register(email: String, password: String) {
     val response = Connection.api.register(
