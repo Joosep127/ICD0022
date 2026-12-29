@@ -15,15 +15,20 @@ import android.graphics.Color
 import android.text.Spannable
 import android.text.SpannableString
 import android.text.style.RelativeSizeSpan
+import android.util.Log
 import android.view.MotionEvent
 import android.view.View
 import android.widget.LinearLayout
 import android.widget.PopupMenu
 import android.widget.PopupWindow
+import android.widget.TextView
 import androidx.activity.SystemBarStyle
 import androidx.core.app.ActivityCompat
 import androidx.lifecycle.lifecycleScope
+import androidx.transition.Visibility
+import com.example.androidgpssportsmap.utils.getCurrent
 import com.example.androidgpssportsmap.utils.getSessionTypes
+import com.example.androidgpssportsmap.utils.hasCurrent
 import com.example.androidgpssportsmap.utils.initAuthPrefs
 import com.example.androidgpssportsmap.utils.initSessionPrefs
 import com.example.androidgpssportsmap.utils.logout
@@ -43,7 +48,11 @@ import com.google.android.gms.location.LocationResult
 import com.google.android.gms.location.Priority
 import com.google.gson.JsonObject
 import kotlinx.coroutines.launch
+import okio.IOException
 import org.json.JSONArray
+import org.json.JSONObject
+import org.w3c.dom.Text
+import retrofit2.HttpException
 
 
 class MainActivity : AppCompatActivity(), OnMapReadyCallback {
@@ -69,22 +78,17 @@ class MainActivity : AppCompatActivity(), OnMapReadyCallback {
         }
     lateinit var sessionTypes: JSONArray
 
+    private var authChecked = false
+
+    override fun onResume() {
+        super.onResume()
+        if (authChecked) movementView()
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         //// Async auth check, api calls
         initAuthPrefs(this)
-        lifecycleScope.launch {
-            if (!isAuthenticated() || !renew()) {
-                logout()
-                startActivity(Intent(this@MainActivity, LoginActivity::class.java))
-                finish()
-                return@launch
-            }
-            if (getSessionTypes() != null) {
-                sessionTypes = getSessionTypes()!!
-            }
-        }
-        ////
         enableEdgeToEdge()
         setContentView(R.layout.activity_main)
 
@@ -115,7 +119,6 @@ class MainActivity : AppCompatActivity(), OnMapReadyCallback {
         //// Drawer Open
         val botBar = findViewById<LinearLayout>(R.id.bottom_stats)
         val drawer = findViewById<androidx.drawerlayout.widget.DrawerLayout>(R.id.main_drawer)
-
         botBar.setOnTouchListener { v, event ->
             when (event.action) {
                 MotionEvent.ACTION_DOWN -> {
@@ -143,14 +146,58 @@ class MainActivity : AppCompatActivity(), OnMapReadyCallback {
         ////
 
 
-
         //// Movement Management
         initSessionPrefs(this)
-        val newMovButton = findViewById<Button>(R.id.new_session_button)
-        newMovButton.setOnClickListener {
+
+        findViewById<Button>(R.id.new_session_button).setOnClickListener {
+            if (!::sessionTypes.isInitialized) return@setOnClickListener
             val intent = Intent(this, SessionPopup::class.java)
             intent.putExtra("sessionTypes", sessionTypes.toString())
+            intent.putExtra("isNew", "true")
             startActivity(intent)
+        }
+
+        lifecycleScope.launch {
+            try {
+                if (!isAuthenticated() || !renew()) {
+                    logout()
+                    startActivity(Intent(this@MainActivity, LoginActivity::class.java))
+                    finish()
+                    return@launch
+                }
+
+                authChecked = true
+                movementView()
+                getSessionTypes()?.let { sessionTypes = it }
+            } catch (e: HttpException) {
+                Log.e("AUTH", "Server error ${e.code()}", e)
+            } catch (e: IOException) {
+                Log.e("AUTH", "Network error", e)
+            }
+        }
+    }
+
+    fun movementView() {
+        lifecycleScope.launch {
+            val currentSession = try {
+                getCurrent()
+            } catch (e: HttpException) {
+                Log.e("API", "getCurrent failed: ${e.code()}", e)
+                return@launch
+            } catch (e: IOException) {
+                Log.e("API", "getCurrent network error", e)
+                return@launch
+            }
+
+            val newMovButton = findViewById<Button>(R.id.new_session_button)
+            val currentMovementText = findViewById<TextView>(R.id.activity_name)
+            if (currentSession == null) {
+                newMovButton.visibility = View.VISIBLE
+                currentMovementText.text = "No active movement"
+            } else {
+                newMovButton.visibility = View.GONE
+                currentMovementText.text = "Current: ${currentSession.get("name")}"
+            }
         }
     }
     private fun enableLocation() {
@@ -182,7 +229,6 @@ class MainActivity : AppCompatActivity(), OnMapReadyCallback {
             }
         }
     }
-
     override fun onMapReady(googleMap: GoogleMap) {
         mMap = googleMap
         mMap.uiSettings.isCompassEnabled = false

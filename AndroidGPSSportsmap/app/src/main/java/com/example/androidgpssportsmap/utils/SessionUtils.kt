@@ -10,6 +10,7 @@ import com.google.gson.JsonObject
 import kotlin.uuid.ExperimentalUuidApi
 import kotlin.uuid.Uuid
 import org.json.JSONArray
+import org.json.JSONObject
 
 lateinit var sessionPrefs: SharedPreferences
 fun initSessionPrefs(context: Context) {
@@ -38,11 +39,11 @@ suspend fun getSessionTypes(): JSONArray? {
     return null
 }
 
-suspend fun getLocTypes(): Boolean {
+fun getLocTypes(): Boolean {
     sessionPrefs.edit()
         .putString("LOC", "00000000-0000-0000-0000-000000000001")
         .putString("WP", "00000000-0000-0000-0000-000000000002")
-        .putString("CP", "00000000-0000-0000-0000-000000000003")
+        .putString("CP", "00000000-0000-0000-0000-000000000003").apply()
     return true
 }
 
@@ -50,11 +51,38 @@ suspend fun hasCurrent(): Boolean {
     if (sessionPrefs.getString("sessionId", null) != null) {
         return true
     }
-    val json = Connection.api.getCurrentRecording(authorization = readToken("access_token")).asJsonObject
-    if (json.size() == 0) {
-        return false
+
+    val accessToken = readToken("access_token")
+
+    val response = Connection.api.getCurrentRecording(
+        authorization = "Bearer $accessToken"
+    )
+
+    Log.d("SUPERSECRET", "Current recording status: ${response.code()}")
+
+    return when (response.code()) {
+        200 -> true
+        204 -> false
+        else -> {
+            Log.e(
+                "SUPERSECRET",
+                "getCurrentRecording failed: ${response.code()}"
+            )
+            false
+        }
     }
-    return true
+}
+
+suspend fun getCurrent(): JsonObject? {
+    val sessionId = sessionPrefs.getString("sessionId", null)
+        ?: return null
+
+    val accessToken = readToken("access_token")
+
+    return Connection.api.getRecording(
+        authorization = "Bearer $accessToken",
+        id = sessionId
+    ).asJsonObject
 }
 
 @OptIn(ExperimentalUuidApi::class)
@@ -62,13 +90,16 @@ suspend fun startSession(name: String, sessionTypeId: Int, fpace: Int, space: In
     if (!getLocTypes()) {
         return "Can't connect to server"
     } else if (hasCurrent()) {
-        return null
+        return "Has Current"
     }
     val sessionId = Uuid.random().toString()
-    sessionPrefs.edit().putString("sessionId", sessionId)
+    sessionPrefs.edit()
+        .putString("sessionId", sessionId)
+        .apply()
 
-    Connection.api.startRecording(
-        authorization = readToken("access_token"),
+    Log.d("SUPERSECRET", sessionId)
+    val res = Connection.api.startRecording(
+        authorization = "Bearer ${readToken("access_token")}",
         body = SessionRequest(
             seesionTypeId = sessionTypeId,
             name = name,
@@ -77,6 +108,8 @@ suspend fun startSession(name: String, sessionTypeId: Int, fpace: Int, space: In
             clientEventId = sessionId
         )
     )
+
+    Log.d("SUPERSECRET", res.toString())
 
     return null
 }

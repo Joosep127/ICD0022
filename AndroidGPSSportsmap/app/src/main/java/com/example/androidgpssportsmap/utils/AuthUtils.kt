@@ -33,21 +33,30 @@ suspend fun renew(): Boolean {
         return false
     }
 
-
-    val response = Connection.api.renewRefreshToken(
-        authorization = "Bearer $accessToken",
-        jwtExpiresInSeconds = JWTEXPIRE,
-        refreshTokenExpiresInSeconds = REFRESHEXPIRE,
-        body = RenewRefreshTokenRequest(
-            jwt = accessToken,
-            refreshToken = refreshToken
+    return try {
+        Log.e("AUTH", "RENEW INTPROGRESS")
+        val response = Connection.api.renewRefreshToken(
+            authorization = "Bearer $accessToken",
+            jwtExpiresInSeconds = JWTEXPIRE,
+            refreshTokenExpiresInSeconds = REFRESHEXPIRE,
+            body = RenewRefreshTokenRequest(
+                jwt = accessToken,
+                refreshToken = refreshToken
+            )
         )
-    )
-    if (response.isSuccessful) {
-        saveTokens(response.body()!!)
-        return true
+        Log.e("AUTH", "RENEW STILL")
+
+        if (!response.isSuccessful) {
+            false
+        } else {
+            val body = response.body() ?: return false
+            saveTokens(body)
+            true
+        }
+    } catch (e: Exception) {
+        Log.e("AUTH", "Token renewal failed", e)
+        true
     }
-    return false
 }
 suspend fun register(email: String, password: String) {
     val response = Connection.api.register(
@@ -71,16 +80,33 @@ suspend fun login(email: String, password: String) {
             password = password
         )
     )
-
     saveTokens(response)
 }
 
 suspend fun logout() {
-    val body = JsonObject()
-    body.addProperty("refreshToken", readToken("refresh_token"))
+    if (readToken("access_token") == "") {
+        authPrefs.edit().clear().apply()
+        return
+    }
+
+    val body = JsonObject().apply {
+        addProperty("refreshToken", readToken("refresh_token"))
+    }
+
+    Log.d("SUPERSECRET", "2")
+
     try {
-        Connection.api.logout(body)
+        Log.d("SUPERSECRET", "3")
+
+        val response = Connection.api.logout("Bearer ${readToken("access_token")}", body)
+
+        Log.d("SUPERSECRET", "Logout status: ${response.code()}")
+        Log.d("SUPERSECRET", "Logout successful: ${response.isSuccessful}")
+
+    } catch (e: Exception) {
+        Log.e("AUTH", "Server logout failed", e)
     } finally {
+        Log.d("SUPERSECRET", "4")
         authPrefs.edit().clear().apply()
     }
 }

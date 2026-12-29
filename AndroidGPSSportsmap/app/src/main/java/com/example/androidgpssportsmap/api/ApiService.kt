@@ -4,6 +4,7 @@ import com.example.androidgpssportsmap.model.RenewRefreshTokenRequest
 import com.example.androidgpssportsmap.model.CredentialRequest
 import com.example.androidgpssportsmap.model.SessionRequest
 import com.google.gson.JsonElement
+import com.google.gson.JsonObject
 import retrofit2.Response
 import retrofit2.http.Body
 import retrofit2.http.DELETE
@@ -44,7 +45,10 @@ interface ApiService {
     ): Response<JsonElement>
 
     @POST("account/Logout")
-    suspend fun logout(@Body body: JsonElement): Response<Unit>
+    suspend fun logout(
+        @Header("Authorization") authorization: String,
+        @Body body: JsonObject
+    ): Response<Unit>
 
     @GET("recordings/types")
     suspend fun getRecordingTypes(@Header("Authorization") authorization: String): Response<JsonElement>
@@ -55,12 +59,12 @@ interface ApiService {
     @POST("recordings")
     suspend fun startRecording(
         @Header("Authorization") authorization: String,
-        @Body body: SessionRequest): JsonElement
+        @Body body: SessionRequest): Response<JsonElement>
 
     @GET("recordings/current")
     suspend fun getCurrentRecording(
         @Header("Authorization") authorization: String
-    ): JsonElement
+    ): Response<JsonElement>
 
     @POST("recordings/{id}/locations")
     suspend fun uploadLocations(
@@ -80,7 +84,7 @@ interface ApiService {
     ): JsonElement
 
     @GET("recordings/{id}")
-    suspend fun getRecording(@Path("id") id: String): JsonElement
+    suspend fun getRecording(@Header("Authorization") authorization: String, @Path("id") id: String): JsonElement
 
     @GET("recordings/{id}/locations")
     suspend fun getRecordingLocations(
