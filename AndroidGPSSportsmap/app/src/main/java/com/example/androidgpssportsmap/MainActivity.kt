@@ -16,6 +16,7 @@ import android.text.Spannable
 import android.text.SpannableString
 import android.text.style.RelativeSizeSpan
 import android.util.Log
+import android.util.MutableInt
 import android.view.MotionEvent
 import android.view.View
 import android.widget.LinearLayout
@@ -48,6 +49,10 @@ import com.google.android.gms.location.LocationRequest
 import com.google.android.gms.location.LocationCallback
 import com.google.android.gms.location.LocationResult
 import com.google.android.gms.location.Priority
+import com.google.android.gms.maps.model.Marker
+import com.google.android.gms.maps.model.MarkerOptions
+import com.google.android.gms.maps.model.Polyline
+import com.google.android.gms.maps.model.PolylineOptions
 import com.google.gson.JsonObject
 import kotlinx.coroutines.launch
 import okio.IOException
@@ -81,6 +86,16 @@ class MainActivity : AppCompatActivity(), OnMapReadyCallback {
     lateinit var sessionTypes: JSONArray
 
     private var authChecked = false
+    private var routePolyline: Polyline? = null
+    private val routeCoordinates = mutableListOf<LatLng>()
+    private val checkpointMarkers = mutableListOf<Marker>()
+    private val waypointMarkers = mutableListOf<Marker>()
+
+    private var latestWaypoint: Marker? = null
+
+    private var showAllWps = false
+
+    private var last_drawn_id: Long = -1
 
     override fun onResume() {
         super.onResume()
@@ -169,8 +184,7 @@ class MainActivity : AppCompatActivity(), OnMapReadyCallback {
             lifecycleScope.launch {
                 try {
                     if (getCurrent() == null) {
-                        // same as the New Session button; move it into a function
-                        // openNewSession()
+                        drawer.open()
                     } else {
                         stopSession()
                         movementView()
@@ -182,13 +196,6 @@ class MainActivity : AppCompatActivity(), OnMapReadyCallback {
                 } finally {
                     stopButton.isEnabled = true
                 }
-            }
-        }
-        findViewById<Button>(R.id.start_stop_button).setOnClickListener {
-            // TODO("CONFIRM STOP")
-            lifecycleScope.launch {
-                stopSession()
-                movementView()
             }
         }
 
@@ -238,7 +245,7 @@ class MainActivity : AppCompatActivity(), OnMapReadyCallback {
             if (currentSession == null) {
                 newMovButton.visibility = View.VISIBLE
                 currentMovementText.text = "No active movement"
-                stopButton.text = "Start"
+                stopButton.text = "☰"
             } else {
                 newMovButton.visibility = View.GONE
                 currentMovementText.text = "Current: ${currentSession.get("name")}"
@@ -383,5 +390,103 @@ class MainActivity : AppCompatActivity(), OnMapReadyCallback {
     }
     private fun stopFollowing() {
         fusedLocationClient.removeLocationUpdates(locationCallback)
+    }
+    private fun resetRoute() {
+        routePolyline?.remove()
+        routePolyline = null
+
+        checkpointMarkers.forEach { it.remove() }
+        checkpointMarkers.clear()
+
+        waypointMarkers.forEach { it.remove() }
+        waypointMarkers.clear()
+
+        latestWaypoint = null
+
+        routeCoordinates.clear()
+        last_drawn_id = 0L
+    }
+
+    private fun updatePoints(showAllWps: Boolean = false) {
+
+        val drawPoints = GetPointsUpTo(last_drawn_id)
+
+        if (drawPoints.isEmpty()) return
+
+        if (routePolyline == null) {
+            routePolyline = mMap.addPolyline(
+                PolylineOptions()
+                    .color(Color.BLUE)
+                    .width(8f)
+                    .geodesic(false)
+            )
+        }
+
+        for (point in drawPoints) {
+
+            val position = LatLng(
+                point.latitude,
+                point.longitude
+            )
+
+            when (point.type) {
+
+                "LOC" -> {
+                    routeCoordinates.add(position)
+                    routePolyline?.points = routeCoordinates
+                }
+
+                "CP" -> {
+                    val marker = mMap.addMarker(
+                        MarkerOptions()
+                            .position(position)
+                            .title("Checkpoint")
+                            .icon(
+                                BitmapDescriptorFactory.defaultMarker(
+                                    BitmapDescriptorFactory.HUE_RED
+                                )
+                            )
+                    )
+
+                    marker?.let { checkpointMarkers.add(it) }
+                }
+
+                "WP" -> {
+
+                    if (showAllWps) {
+
+                        val marker = mMap.addMarker(
+                            MarkerOptions()
+                                .position(position)
+                                .title("Waypoint")
+                                .icon(
+                                    BitmapDescriptorFactory.defaultMarker(
+                                        BitmapDescriptorFactory.HUE_GREEN
+                                    )
+                                )
+                        )
+
+                        marker?.let { waypointMarkers.add(it) }
+
+                    } else {
+
+                        latestWaypoint?.remove()
+
+                        latestWaypoint = mMap.addMarker(
+                            MarkerOptions()
+                                .position(position)
+                                .title("Latest waypoint")
+                                .icon(
+                                    BitmapDescriptorFactory.defaultMarker(
+                                        BitmapDescriptorFactory.HUE_GREEN
+                                    )
+                                )
+                        )
+                    }
+                }
+            }
+
+            last_drawn_id = point.id
+        }
     }
 }

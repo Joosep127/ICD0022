@@ -49,10 +49,6 @@ fun getLocTypes(): Boolean {
 }
 
 suspend fun hasCurrent(): Boolean {
-    if (sessionPrefs.getString("sessionId", null) != null) {
-        return true
-    }
-
     val accessToken = readToken("access_token")
 
     val response = Connection.api.getCurrentRecording(
