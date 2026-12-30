@@ -205,7 +205,7 @@ class MainActivity : AppCompatActivity(), OnMapReadyCallback {
             if (!::sessionTypes.isInitialized) return@setOnClickListener
             val intent = Intent(this, SessionPopup::class.java)
             intent.putExtra("sessionTypes", sessionTypes.toString())
-            intent.putExtra("isNew", "true")
+            intent.putExtra ("isNew", "true")
             startActivity(intent)
         }
 
