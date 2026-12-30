@@ -92,21 +92,11 @@ suspend fun logout() {
     val body = JsonObject().apply {
         addProperty("refreshToken", readToken("refresh_token"))
     }
-
-    Log.d("SUPERSECRET", "2")
-
     try {
-        Log.d("SUPERSECRET", "3")
-
         val response = Connection.api.logout("Bearer ${readToken("access_token")}", body)
-
-        Log.d("SUPERSECRET", "Logout status: ${response.code()}")
-        Log.d("SUPERSECRET", "Logout successful: ${response.isSuccessful}")
-
     } catch (e: Exception) {
         Log.e("AUTH", "Server logout failed", e)
     } finally {
-        Log.d("SUPERSECRET", "4")
         authPrefs.edit().clear().apply()
     }
 }

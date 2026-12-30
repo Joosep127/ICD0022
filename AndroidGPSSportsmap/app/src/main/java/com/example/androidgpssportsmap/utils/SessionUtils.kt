@@ -30,7 +30,6 @@ suspend fun getSessionTypes(): JSONArray? {
         if (response.isSuccessful) {
             return JSONArray(response.body()!!.toString())
         } else {
-            Log.d("API", readToken("access_token"))
             Log.e("API", "getRecordingTypes failed: HTTP ${response.code()} - ${response}")
         }
     } catch (e: Exception) {
@@ -58,7 +57,6 @@ suspend fun hasCurrent(): Boolean {
         authorization = "Bearer $accessToken"
     )
 
-    Log.d("SUPERSECRET", "Current recording status: ${response.code()}")
 
     return when (response.code()) {
         200 -> true
@@ -97,7 +95,6 @@ suspend fun startSession(name: String, sessionTypeId: Int, fpace: Int, space: In
         .putString("sessionId", sessionId)
         .apply()
 
-    Log.d("SUPERSECRET", sessionId)
     val res = Connection.api.startRecording(
         authorization = "Bearer ${readToken("access_token")}",
         body = SessionRequest(
