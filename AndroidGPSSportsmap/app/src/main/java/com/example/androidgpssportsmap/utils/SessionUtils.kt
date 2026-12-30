@@ -74,9 +74,6 @@ suspend fun hasCurrent(): Boolean {
 }
 
 suspend fun getCurrent(): JsonObject? {
-    val sessionId = sessionPrefs.getString("sessionId", null)
-        ?: return null
-
     val accessToken = readToken("access_token")
 
     val res = Connection.api.getCurrentRecording(
@@ -117,14 +114,19 @@ suspend fun startSession(name: String, sessionTypeId: Int, fpace: Int, space: In
 }
 
 @OptIn(ExperimentalTime::class)
-suspend fun stopSession(id: String) {
-    val body = buildJsonObject {
-        put("confirmedAt", Clock.System.now().toString())
+suspend fun stopSession() {
+    val json = getCurrent() ?: return
+    val id = json.get("id")?.asString ?: return
+    val body = JsonObject().apply {
+        addProperty(
+            "confirmedAt",
+            Clock.System.now().toString()
+        )
     }
 
     val res = Connection.api.stopRecording(
         authorization = "Bearer ${readToken("access_token")}",
-        id = id,
+        id = id.toString(),
         body = body
     )
 }

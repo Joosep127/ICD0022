@@ -34,6 +34,7 @@ import com.example.androidgpssportsmap.utils.initAuthPrefs
 import com.example.androidgpssportsmap.utils.initSessionPrefs
 import com.example.androidgpssportsmap.utils.logout
 import com.example.androidgpssportsmap.utils.renew
+import com.example.androidgpssportsmap.utils.stopSession
 
 import com.google.android.gms.location.FusedLocationProviderClient
 import com.google.android.gms.location.LocationServices
@@ -83,7 +84,20 @@ class MainActivity : AppCompatActivity(), OnMapReadyCallback {
 
     override fun onResume() {
         super.onResume()
-        if (authChecked) movementView()
+        lifecycleScope.launch {
+            if (authChecked) movementView() else {
+                if (!isAuthenticated() || !renew()) {
+                    logout()
+                    startActivity(Intent(this@MainActivity, LoginActivity::class.java))
+                    finish()
+                }
+            }
+        }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        if (isFollowing) startFollowing()
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -149,9 +163,33 @@ class MainActivity : AppCompatActivity(), OnMapReadyCallback {
 
         //// Movement Management
         initSessionPrefs(this)
+        val stopButton = findViewById<Button>(R.id.start_stop_button)
+        stopButton.setOnClickListener {
+            stopButton.isEnabled = false
+            lifecycleScope.launch {
+                try {
+                    if (getCurrent() == null) {
+                        // same as the New Session button; move it into a function
+                        // openNewSession()
+                    } else {
+                        stopSession()
+                        movementView()
+                    }
+                } catch (e: HttpException) {
+                    Log.e("API", "Start/stop failed: ${e.code()}", e)
+                } catch (e: IOException) {
+                    Log.e("API", "Start/stop network error", e)
+                } finally {
+                    stopButton.isEnabled = true
+                }
+            }
+        }
         findViewById<Button>(R.id.start_stop_button).setOnClickListener {
-            TODO("CONFIRM STOP")
-            TODO("STOP MOVEMENT")
+            // TODO("CONFIRM STOP")
+            lifecycleScope.launch {
+                stopSession()
+                movementView()
+            }
         }
 
         findViewById<Button>(R.id.new_session_button).setOnClickListener {
