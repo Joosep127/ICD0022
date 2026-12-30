@@ -74,6 +74,7 @@ interface ApiService {
 
     @POST("recordings/{id}/stop")
     suspend fun stopRecording(
+        @Header("Authorization") authorization: String,
         @Path("id") id: String,
         @Body body: JsonElement
     ): JsonElement

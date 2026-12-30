@@ -11,6 +11,8 @@ import kotlin.uuid.ExperimentalUuidApi
 import kotlin.uuid.Uuid
 import org.json.JSONArray
 import org.json.JSONObject
+import kotlin.time.Clock
+import kotlin.time.ExperimentalTime
 
 lateinit var sessionPrefs: SharedPreferences
 fun initSessionPrefs(context: Context) {
@@ -112,6 +114,19 @@ suspend fun startSession(name: String, sessionTypeId: Int, fpace: Int, space: In
             .apply()
     }
     return null
+}
+
+@OptIn(ExperimentalTime::class)
+suspend fun stopSession(id: String) {
+    val body = buildJsonObject {
+        put("confirmedAt", Clock.System.now().toString())
+    }
+
+    val res = Connection.api.stopRecording(
+        authorization = "Bearer ${readToken("access_token")}",
+        id = id,
+        body = body
+    )
 }
 
 fun forgetSession() {
