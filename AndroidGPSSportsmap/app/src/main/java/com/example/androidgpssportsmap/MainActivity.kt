@@ -29,6 +29,7 @@ import androidx.lifecycle.lifecycleScope
 import androidx.transition.Visibility
 import com.example.androidgpssportsmap.utils.forgetSession
 import com.example.androidgpssportsmap.utils.getCurrent
+import com.example.androidgpssportsmap.utils.getPointsUpTo
 import com.example.androidgpssportsmap.utils.getSessionTypes
 import com.example.androidgpssportsmap.utils.hasCurrent
 import com.example.androidgpssportsmap.utils.initAuthPrefs
@@ -49,6 +50,7 @@ import com.google.android.gms.location.LocationRequest
 import com.google.android.gms.location.LocationCallback
 import com.google.android.gms.location.LocationResult
 import com.google.android.gms.location.Priority
+import com.google.android.gms.maps.model.BitmapDescriptorFactory
 import com.google.android.gms.maps.model.Marker
 import com.google.android.gms.maps.model.MarkerOptions
 import com.google.android.gms.maps.model.Polyline
@@ -409,7 +411,7 @@ class MainActivity : AppCompatActivity(), OnMapReadyCallback {
 
     private fun updatePoints(showAllWps: Boolean = false) {
 
-        val drawPoints = GetPointsUpTo(last_drawn_id)
+        val drawPoints = getPointsUpTo(last_drawn_id)
 
         if (drawPoints.isEmpty()) return
 

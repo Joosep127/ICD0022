@@ -4,6 +4,8 @@ import android.content.Context
 import android.content.SharedPreferences
 import android.util.Log
 import com.example.androidgpssportsmap.api.Connection
+import com.example.androidgpssportsmap.db.PointDbHelper
+import com.example.androidgpssportsmap.model.Point
 import com.example.androidgpssportsmap.model.SessionRequest
 import com.google.gson.JsonArray
 import com.google.gson.JsonObject
@@ -14,12 +16,15 @@ import org.json.JSONObject
 import kotlin.time.Clock
 import kotlin.time.ExperimentalTime
 
+
+private lateinit var pointDb: PointDbHelper
 lateinit var sessionPrefs: SharedPreferences
 fun initSessionPrefs(context: Context) {
     sessionPrefs = context.getSharedPreferences(
         "session",
         Context.MODE_PRIVATE
     )
+    pointDb = PointDbHelper(context)
 }
 
 suspend fun getSessionTypes(): JSONArray? {
@@ -129,4 +134,18 @@ suspend fun stopSession() {
 
 fun forgetSession() {
     sessionPrefs.edit().clear().apply()
+}
+
+fun addPoint(point: Point): Long {
+    return pointDb.insertPoint(point)
+}
+
+fun getPointsUpTo(id: Long): List<Point> {
+    val sesId = sessionPrefs.getString("sessionId", null)
+    if (sesId == null) {
+        Log.d("ERROR", "Tried to save a point with no sessionId?")
+    } else{
+        return pointDb.getPointsAfter(sesId, id)
+    }
+    return emptyList()
 }
