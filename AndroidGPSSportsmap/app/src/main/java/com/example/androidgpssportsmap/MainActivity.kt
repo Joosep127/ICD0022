@@ -26,6 +26,7 @@ import androidx.activity.SystemBarStyle
 import androidx.core.app.ActivityCompat
 import androidx.lifecycle.lifecycleScope
 import androidx.transition.Visibility
+import com.example.androidgpssportsmap.utils.forgetSession
 import com.example.androidgpssportsmap.utils.getCurrent
 import com.example.androidgpssportsmap.utils.getSessionTypes
 import com.example.androidgpssportsmap.utils.hasCurrent

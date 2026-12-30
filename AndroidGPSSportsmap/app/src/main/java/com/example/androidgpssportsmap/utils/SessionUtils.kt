@@ -77,10 +77,11 @@ suspend fun getCurrent(): JsonObject? {
 
     val accessToken = readToken("access_token")
 
-    return Connection.api.getRecording(
-        authorization = "Bearer $accessToken",
-        id = sessionId
-    ).asJsonObject
+    val res = Connection.api.getCurrentRecording(
+        authorization = "Bearer $accessToken"
+    )
+    val body = res.body() ?: return null
+    return body.asJsonObject
 }
 
 @OptIn(ExperimentalUuidApi::class)
@@ -91,24 +92,28 @@ suspend fun startSession(name: String, sessionTypeId: Int, fpace: Int, space: In
         return "Has Current"
     }
     val sessionId = Uuid.random().toString()
-    sessionPrefs.edit()
-        .putString("sessionId", sessionId)
-        .apply()
 
     val res = Connection.api.startRecording(
         authorization = "Bearer ${readToken("access_token")}",
         body = SessionRequest(
-            seesionTypeId = sessionTypeId,
+            sessionTypeId = sessionTypeId,
             name = name,
             fastPaceSecondsPerKilometer = fpace,
             slowPaceSecondsPerKilometer = space,
             clientEventId = sessionId
         )
     )
-
-    Log.d("SUPERSECRET", res.toString())
-
+    if (res.isSuccessful) {
+        val body = res.body() ?: return null
+        val json = body.asJsonObject
+        sessionPrefs.edit()
+            .putString("sessionId", json.get("id").toString())
+            .putString("concurrencyToken", json.get("concurrencyToken").toString())
+            .apply()
+    }
     return null
 }
 
-fun forgetSession() {}
+fun forgetSession() {
+    sessionPrefs.edit().clear().apply()
+}
