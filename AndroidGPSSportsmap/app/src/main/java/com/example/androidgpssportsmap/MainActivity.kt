@@ -149,6 +149,10 @@ class MainActivity : AppCompatActivity(), OnMapReadyCallback {
 
         //// Movement Management
         initSessionPrefs(this)
+        findViewById<Button>(R.id.start_stop_button).setOnClickListener {
+            TODO("CONFIRM STOP")
+            TODO("STOP MOVEMENT")
+        }
 
         findViewById<Button>(R.id.new_session_button).setOnClickListener {
             if (!::sessionTypes.isInitialized) return@setOnClickListener
@@ -191,13 +195,16 @@ class MainActivity : AppCompatActivity(), OnMapReadyCallback {
             }
 
             val newMovButton = findViewById<Button>(R.id.new_session_button)
+            val stopButton = findViewById<Button>(R.id.start_stop_button)
             val currentMovementText = findViewById<TextView>(R.id.activity_name)
             if (currentSession == null) {
                 newMovButton.visibility = View.VISIBLE
                 currentMovementText.text = "No active movement"
+                stopButton.text = "Start"
             } else {
                 newMovButton.visibility = View.GONE
                 currentMovementText.text = "Current: ${currentSession.get("name")}"
+                stopButton.text = "Stop"
             }
         }
     }
