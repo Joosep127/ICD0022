@@ -409,7 +409,7 @@ class MainActivity : AppCompatActivity(), OnMapReadyCallback {
         last_drawn_id = 0L
     }
 
-    private fun updatePoints(showAllWps: Boolean = false) {
+    private fun updateRoute(showAllWps: Boolean = false) {
 
         val drawPoints = getPointsUpTo(last_drawn_id)
 
