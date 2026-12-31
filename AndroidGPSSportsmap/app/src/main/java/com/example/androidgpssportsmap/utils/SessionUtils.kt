@@ -6,9 +6,12 @@ import android.content.Context
 import android.content.SharedPreferences
 import android.content.pm.PackageManager
 import android.location.Location
+import android.os.Build
 import android.os.SystemClock
 import android.util.Log
+import androidx.annotation.RequiresApi
 import androidx.core.app.ActivityCompat
+import androidx.core.content.edit
 import com.example.androidgpssportsmap.api.Connection
 import com.example.androidgpssportsmap.db.PointDbHelper
 import com.example.androidgpssportsmap.model.Point
@@ -19,6 +22,7 @@ import kotlin.uuid.ExperimentalUuidApi
 import kotlin.uuid.Uuid
 import org.json.JSONArray
 import org.json.JSONObject
+import java.time.Instant
 import kotlin.time.Clock
 import kotlin.time.ExperimentalTime
 
@@ -157,11 +161,28 @@ fun getPointsUpTo(id: Long): List<Point> {
     return emptyList()
 }
 
-@SuppressLint("MissingPermission")
+@RequiresApi(Build.VERSION_CODES.O)
+suspend fun get_time(): Long? {
+    return try {
+        val current = getCurrent() ?: return null
+
+        val startedAt = current.get("startedAt")
+            ?.asString ?: return null
+
+        Instant.parse(startedAt).toEpochMilli()
+
+    } catch (e: Exception) {
+        Log.e("SESSION", "Failed to get session start time", e)
+        null
+    }
+}
+
+@RequiresApi(Build.VERSION_CODES.O)
 fun recordPosition(
     name: String,
     latitude: Double? = null,
     longitude: Double? = null,
+    accuracy: Int = 0,
     context: Context
 ): Long {
 
@@ -192,7 +213,6 @@ fun recordPosition(
             return -1L
         }
 
-        // Current location retrieval is asynchronous.
         Log.e("ERROR", "Current location must be retrieved asynchronously")
         return -1L
     }
@@ -200,13 +220,21 @@ fun recordPosition(
     val point = Point(
         latitude = latitude,
         longitude = longitude,
+        recordedAt = java.time.Instant.now().toString(),
         type = name,
-        sessionId = sesId
+        accuracy = accuracy,
+        sessionId = sesId,
+        breakBefore = false
     )
 
+    if (sessionPrefs.getBoolean("shouldBreak", false)) {
+        sessionPrefs.edit().putBoolean("shouldBreak", false)
+        point.breakBefore = true
+    }
     if (filter(point)) {
         return addPoint(point)
     }
+
     Log.e("ALERT", "Didn't pass the filter")
     return -1L
 }
@@ -217,7 +245,10 @@ private var lastAccepted: Point? = null
 private var lastAcceptedTime = 0L
 
 fun filter(point: Point): Boolean {
-    if (point.latitude !in -90.0..90.0 || point.longitude !in -180.0..180.0) return false
+    if (point.latitude !in -90.0..90.0 ||
+        point.longitude !in -180.0..180.0
+    ) return false
+
     if (point.latitude == 0.0 && point.longitude == 0.0) return false
 
     if (point.type != "LOC") return true
@@ -227,19 +258,29 @@ fun filter(point: Point): Boolean {
 
     if (previous != null && previous.sessionId == point.sessionId) {
         val result = FloatArray(1)
+
         Location.distanceBetween(
             previous.latitude, previous.longitude,
             point.latitude, point.longitude,
             result
         )
+
         val distance = result[0]
         val seconds = (now - lastAcceptedTime) / 1000f
 
         if (distance < MIN_DISTANCE_M) return false
-        if (seconds > 0f && distance / seconds > MAX_SPEED_MPS) return false
+
+        if (seconds > 0f && distance / seconds > MAX_SPEED_MPS) {
+            sessionPrefs.edit()
+                .putBoolean("shouldBreak", true)
+                .apply()
+
+            return false
+        }
     }
 
     lastAccepted = point
     lastAcceptedTime = now
+
     return true
 }

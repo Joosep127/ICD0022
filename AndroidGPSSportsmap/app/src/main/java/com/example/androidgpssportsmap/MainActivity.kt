@@ -1,6 +1,7 @@
 package com.example.androidgpssportsmap
 
 import android.content.Intent
+import android.os.Build
 import android.os.Bundle
 import android.util.Log
 import android.view.View
@@ -9,6 +10,7 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.annotation.RequiresApi
 import androidx.appcompat.app.AppCompatActivity
 import androidx.drawerlayout.widget.DrawerLayout
 import androidx.lifecycle.lifecycleScope
@@ -18,6 +20,7 @@ import com.example.androidgpssportsmap.utils.PositionRecorder
 import com.example.androidgpssportsmap.utils.RouteRenderer
 import com.example.androidgpssportsmap.utils.getCurrent
 import com.example.androidgpssportsmap.utils.getSessionTypes
+import com.example.androidgpssportsmap.utils.get_time
 import com.example.androidgpssportsmap.utils.hasLocationPermission
 import com.example.androidgpssportsmap.utils.initAuthPrefs
 import com.example.androidgpssportsmap.utils.initSessionPrefs
@@ -26,6 +29,7 @@ import com.example.androidgpssportsmap.utils.isAuthenticated
 import com.example.androidgpssportsmap.utils.logout
 import com.example.androidgpssportsmap.utils.onSwipeRight
 import com.example.androidgpssportsmap.utils.renew
+import com.example.androidgpssportsmap.utils.resetStats
 import com.example.androidgpssportsmap.utils.setupCollapsiblePanel
 import com.example.androidgpssportsmap.utils.stopSession
 import com.example.androidgpssportsmap.utils.updateStats
@@ -77,6 +81,7 @@ class MainActivity : AppCompatActivity(), OnMapReadyCallback {
             if (permissions.values.any { it }) mapController?.showMyLocation()
         }
 
+    @RequiresApi(Build.VERSION_CODES.O)
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         initAuthPrefs(this)
@@ -106,6 +111,7 @@ class MainActivity : AppCompatActivity(), OnMapReadyCallback {
         mapController?.resumeFollowing()
     }
 
+    @RequiresApi(Build.VERSION_CODES.O)
     override fun onResume() {
         super.onResume()
         lifecycleScope.launch {
@@ -148,6 +154,7 @@ class MainActivity : AppCompatActivity(), OnMapReadyCallback {
         )
     }
 
+    @RequiresApi(Build.VERSION_CODES.O)
     private fun setupMovementButtons() {
         val drawer = findViewById<DrawerLayout>(R.id.main_drawer)
         val stopButton = findViewById<Button>(R.id.start_stop_button)
@@ -181,6 +188,7 @@ class MainActivity : AppCompatActivity(), OnMapReadyCallback {
         }
     }
 
+    @RequiresApi(Build.VERSION_CODES.O)
     private fun loadInitialData() {
         lifecycleScope.launch {
             try {
@@ -207,6 +215,7 @@ class MainActivity : AppCompatActivity(), OnMapReadyCallback {
         return false
     }
 
+    @RequiresApi(Build.VERSION_CODES.O)
     fun movementView() {
         lifecycleScope.launch {
             val currentSession = try {
@@ -228,6 +237,7 @@ class MainActivity : AppCompatActivity(), OnMapReadyCallback {
                 currentMovementText.text = "No active movement"
                 stopButton.text = "☰"
 
+                resetStats(findViewById(android.R.id.content))
                 positionRecorder.stop()
                 stopStatsUpdater()
 
@@ -241,7 +251,7 @@ class MainActivity : AppCompatActivity(), OnMapReadyCallback {
                 positionRecorder.start()
 
                 if (sessionStartTime == 0L) {
-                    sessionStartTime = System.currentTimeMillis()
+                    sessionStartTime = get_time() ?: System.currentTimeMillis()
                 }
 
                 startStatsUpdater()

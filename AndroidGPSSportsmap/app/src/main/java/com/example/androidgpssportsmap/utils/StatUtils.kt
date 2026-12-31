@@ -215,10 +215,6 @@ fun updateStats(
     ).text = "Straight-line: ${formatDistance(overall.straight)}"
 
     root.findViewById<TextView>(
-        R.id.overall_time
-    ).text = "Time: ${formatTime(elapsed)}"
-
-    root.findViewById<TextView>(
         R.id.current_pace
     ).text = "Average pace: ${formatPace(overall.traveled, elapsed)}"
 
@@ -307,4 +303,26 @@ fun updateStats(
             R.id.wp_pace
         ).text = "Pace: --"
     }
+}
+
+fun resetStats(root: View) {
+
+    root.findViewById<TextView>(R.id.elapsed_time)?.text = "00:00:00"
+
+    // Overall statistics
+    root.findViewById<TextView>(R.id.distance_traveled)?.text = "Distance: --"
+    root.findViewById<TextView>(R.id.straight_line_distance)?.text = "Straight-line: --"
+    root.findViewById<TextView>(R.id.current_pace)?.text = "Average pace: --"
+
+    // Checkpoint statistics
+    root.findViewById<TextView>(R.id.cp_distance_traveled)?.text = "Traveled: --"
+    root.findViewById<TextView>(R.id.cp_straight_distance)?.text = "Straight: --"
+    root.findViewById<TextView>(R.id.cp_time)?.text = "Time: --"
+    root.findViewById<TextView>(R.id.cp_pace)?.text = "Pace: --"
+
+    // Waypoint statistics
+    root.findViewById<TextView>(R.id.wp_distance_traveled)?.text = "Traveled: --"
+    root.findViewById<TextView>(R.id.wp_straight_distance)?.text = "Straight: --"
+    root.findViewById<TextView>(R.id.wp_time)?.text = "Time: --"
+    root.findViewById<TextView>(R.id.wp_pace)?.text = "Pace: --"
 }

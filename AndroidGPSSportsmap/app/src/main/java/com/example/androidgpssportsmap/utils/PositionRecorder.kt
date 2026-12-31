@@ -2,8 +2,10 @@ package com.example.androidgpssportsmap.utils
 
 import android.annotation.SuppressLint
 import android.content.Context
+import android.os.Build
 import android.os.SystemClock
 import android.util.Log
+import androidx.annotation.RequiresApi
 import com.google.android.gms.location.FusedLocationProviderClient
 import com.google.android.gms.location.LocationCallback
 import com.google.android.gms.location.LocationRequest
@@ -29,17 +31,22 @@ class PositionRecorder(
         .build()
 
     private val callback = object : LocationCallback() {
+        @RequiresApi(Build.VERSION_CODES.O)
         override fun onLocationResult(locationResult: LocationResult) {
             Log.d("Recording", "AAAAAAAa")
             if (!isRecording) return
             val location = locationResult.lastLocation ?: return
-
             val currentTime = SystemClock.elapsedRealtime()
             if (currentTime - lastRecordingTime < RECORDING_INTERVAL_MS) return
             lastRecordingTime = currentTime
-
             try {
-                val id = recordPosition("LOC", location.latitude, location.longitude, context)
+                val id = recordPosition(
+                    name = "LOC",
+                    latitude = location.latitude,
+                    longitude = location.longitude,
+                    accuracy = location.accuracy.toInt(),
+                    context = context
+                )
                 if (id != -1L) onPointSaved()
             } catch (e: Exception) {
                 Log.e("GPS", "Position recording failed", e)

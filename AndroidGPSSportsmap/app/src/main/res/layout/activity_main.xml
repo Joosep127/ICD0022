@@ -142,15 +142,6 @@
                     android:textSize="14sp" />
 
                 <TextView
-                    android:id="@+id/overall_time"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:gravity="center"
-                    android:text="Time: --"
-                    android:textColor="#FFFFFF"
-                    android:textSize="14sp" />
-
-                <TextView
                     android:id="@+id/current_pace"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
@@ -320,7 +311,7 @@
                     android:id="@+id/start_stop_button"
                     android:layout_width="120dp"
                     android:layout_height="60dp"
-                    android:text="START"
+                    android:text=""
                     android:textSize="12sp" />
 
                 <Button
