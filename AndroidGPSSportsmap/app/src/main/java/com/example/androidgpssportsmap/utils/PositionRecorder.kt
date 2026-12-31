@@ -1,0 +1,62 @@
+package com.example.androidgpssportsmap.utils
+
+import android.annotation.SuppressLint
+import android.content.Context
+import android.os.SystemClock
+import android.util.Log
+import com.google.android.gms.location.FusedLocationProviderClient
+import com.google.android.gms.location.LocationCallback
+import com.google.android.gms.location.LocationRequest
+import com.google.android.gms.location.LocationResult
+import com.google.android.gms.location.Priority
+
+private const val RECORDING_INTERVAL_MS = 10_000L
+
+/** Saves a "LOC" point every few seconds while a movement is active. */
+class PositionRecorder(
+    private val context: Context,
+    private val locationClient: FusedLocationProviderClient
+) {
+    private var isRecording = false
+    private var lastRecordingTime = 0L
+
+    private val request = LocationRequest.Builder(
+        Priority.PRIORITY_HIGH_ACCURACY,
+        RECORDING_INTERVAL_MS
+    )
+        .setMinUpdateIntervalMillis(RECORDING_INTERVAL_MS)
+        .build()
+
+    private val callback = object : LocationCallback() {
+        override fun onLocationResult(locationResult: LocationResult) {
+            if (!isRecording) return
+            val location = locationResult.lastLocation ?: return
+
+            val currentTime = SystemClock.elapsedRealtime()
+            if (currentTime - lastRecordingTime < RECORDING_INTERVAL_MS) return
+            lastRecordingTime = currentTime
+
+            try {
+                recordPosition("LOC", location.latitude, location.longitude, context)
+            } catch (e: Exception) {
+                Log.e("GPS", "Position recording failed", e)
+            }
+        }
+    }
+
+    @SuppressLint("MissingPermission")
+    fun start() {
+        if (isRecording || !context.hasLocationPermission()) return
+
+        lastRecordingTime = 0L
+        isRecording = true
+        locationClient.requestLocationUpdates(request, callback, context.mainLooper)
+    }
+
+    fun stop() {
+        if (!isRecording) return
+
+        locationClient.removeLocationUpdates(callback)
+        isRecording = false
+    }
+}
