@@ -19,6 +19,7 @@ import android.util.Log
 import android.util.MutableInt
 import android.view.MotionEvent
 import android.view.View
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.PopupMenu
 import android.widget.PopupWindow
@@ -35,6 +36,7 @@ import com.example.androidgpssportsmap.utils.hasCurrent
 import com.example.androidgpssportsmap.utils.initAuthPrefs
 import com.example.androidgpssportsmap.utils.initSessionPrefs
 import com.example.androidgpssportsmap.utils.logout
+import com.example.androidgpssportsmap.utils.recordPosition
 import com.example.androidgpssportsmap.utils.renew
 import com.example.androidgpssportsmap.utils.stopSession
 
@@ -97,6 +99,15 @@ class MainActivity : AppCompatActivity(), OnMapReadyCallback {
 
     private var showAllWps = false
 
+    private val recordingFrequencyMs = 10_000L
+
+    private var lastRecordingTime = 0L
+    private var isMovementActive = false
+    private var isRecordingLocationUpdates = false
+
+    private lateinit var recordingLocationRequest: LocationRequest
+    private lateinit var recordingLocationCallback: LocationCallback
+
     private var last_drawn_id: Long = -1
 
     override fun onResume() {
@@ -126,6 +137,34 @@ class MainActivity : AppCompatActivity(), OnMapReadyCallback {
 
         //// Location and Map initalization thing
         fusedLocationClient = LocationServices.getFusedLocationProviderClient(this)
+        recordingLocationRequest = LocationRequest.Builder(
+            Priority.PRIORITY_HIGH_ACCURACY,
+            recordingFrequencyMs
+        )
+            .setMinUpdateIntervalMillis(recordingFrequencyMs)
+            .build()
+        recordingLocationCallback = object : LocationCallback() {
+            override fun onLocationResult(locationResult: LocationResult) {
+                if (!isMovementActive) return
+                val location = locationResult.lastLocation ?: return
+                val currentTime = android.os.SystemClock.elapsedRealtime()
+                if (currentTime - lastRecordingTime >= recordingFrequencyMs) {
+                    lastRecordingTime = currentTime
+                    lifecycleScope.launch {
+                        try {
+                            recordPosition(
+                                "LOC",
+                                location.latitude,
+                                location.longitude,
+                                this@MainActivity
+                            )
+                        } catch (e: Exception) {
+                            Log.e("GPS", "Position recording failed", e)
+                        }
+                    }
+                }
+            }
+        }
         val mapFragment = supportFragmentManager
             .findFragmentById(R.id.map) as? SupportMapFragment
         mapFragment?.getMapAsync(this)
@@ -173,6 +212,19 @@ class MainActivity : AppCompatActivity(), OnMapReadyCallback {
                     true
                 }
                 else -> false
+            }
+        }
+
+        val referenceDrawer = findViewById<LinearLayout>(R.id.reference_drawer)
+        val drawerHandle = findViewById<TextView>(R.id.drawer_handle)
+        drawerHandle.setOnClickListener {
+            if (referenceDrawer.visibility == View.VISIBLE) {
+
+                referenceDrawer.visibility = View.GONE
+                drawerHandle.text = "⌃"
+            } else {
+                referenceDrawer.visibility = View.VISIBLE
+                drawerHandle.text = "⌄"
             }
         }
         ////
@@ -240,7 +292,6 @@ class MainActivity : AppCompatActivity(), OnMapReadyCallback {
                 Log.e("API", "getCurrent network error", e)
                 return@launch
             }
-
             val newMovButton = findViewById<Button>(R.id.new_session_button)
             val stopButton = findViewById<Button>(R.id.start_stop_button)
             val currentMovementText = findViewById<TextView>(R.id.activity_name)
@@ -248,10 +299,14 @@ class MainActivity : AppCompatActivity(), OnMapReadyCallback {
                 newMovButton.visibility = View.VISIBLE
                 currentMovementText.text = "No active movement"
                 stopButton.text = "☰"
+                isMovementActive = false
+                stopPositionRecording()
             } else {
                 newMovButton.visibility = View.GONE
                 currentMovementText.text = "Current: ${currentSession.get("name")}"
                 stopButton.text = "Stop"
+                isMovementActive = true
+                startPositionRecording()
             }
         }
     }
@@ -490,5 +545,42 @@ class MainActivity : AppCompatActivity(), OnMapReadyCallback {
 
             last_drawn_id = point.id
         }
+    }
+    private fun startPositionRecording() {
+
+        if (isRecordingLocationUpdates) return
+
+        if (
+            ActivityCompat.checkSelfPermission(
+                this,
+                Manifest.permission.ACCESS_FINE_LOCATION
+            ) != PackageManager.PERMISSION_GRANTED &&
+            ActivityCompat.checkSelfPermission(
+                this,
+                Manifest.permission.ACCESS_COARSE_LOCATION
+            ) != PackageManager.PERMISSION_GRANTED
+        ) {
+            return
+        }
+
+        lastRecordingTime = 0L
+        isRecordingLocationUpdates = true
+
+        fusedLocationClient.requestLocationUpdates(
+            recordingLocationRequest,
+            recordingLocationCallback,
+            mainLooper
+        )
+    }
+
+    private fun stopPositionRecording() {
+
+        if (!isRecordingLocationUpdates) return
+
+        fusedLocationClient.removeLocationUpdates(
+            recordingLocationCallback
+        )
+
+        isRecordingLocationUpdates = false
     }
 }

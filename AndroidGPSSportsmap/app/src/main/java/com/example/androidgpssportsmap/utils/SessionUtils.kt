@@ -1,8 +1,12 @@
 package com.example.androidgpssportsmap.utils
 
+import android.Manifest
+import android.annotation.SuppressLint
 import android.content.Context
 import android.content.SharedPreferences
+import android.content.pm.PackageManager
 import android.util.Log
+import androidx.core.app.ActivityCompat
 import com.example.androidgpssportsmap.api.Connection
 import com.example.androidgpssportsmap.db.PointDbHelper
 import com.example.androidgpssportsmap.model.Point
@@ -136,6 +140,7 @@ fun forgetSession() {
     sessionPrefs.edit().clear().apply()
 }
 
+
 fun addPoint(point: Point): Long {
     return pointDb.insertPoint(point)
 }
@@ -148,4 +153,55 @@ fun getPointsUpTo(id: Long): List<Point> {
         return pointDb.getPointsAfter(sesId, id)
     }
     return emptyList()
+}
+
+@SuppressLint("MissingPermission")
+fun recordPosition(
+    name: String,
+    latitude: Double? = null,
+    longitude: Double? = null,
+    context: Context
+): Long {
+
+    if (name !in listOf("LOC", "WP", "CP")) {
+        Log.e("ERROR", "Invalid point type: $name")
+        return -1L
+    }
+
+    val sesId = sessionPrefs.getString("sessionId", null)
+
+    if (sesId == null) {
+        Log.e("ERROR", "Tried to save a point with no sessionId")
+        return -1L
+    }
+
+    if (latitude == null || longitude == null) {
+        if (
+            ActivityCompat.checkSelfPermission(
+                context,
+                Manifest.permission.ACCESS_FINE_LOCATION
+            ) != PackageManager.PERMISSION_GRANTED &&
+            ActivityCompat.checkSelfPermission(
+                context,
+                Manifest.permission.ACCESS_COARSE_LOCATION
+            ) != PackageManager.PERMISSION_GRANTED
+        ) {
+            Log.e("ERROR", "Location permission not granted")
+            return -1L
+        }
+
+        // Current location retrieval is asynchronous.
+        Log.e("ERROR", "Current location must be retrieved asynchronously")
+        return -1L
+    }
+
+    val point = Point(
+        latitude = latitude,
+        longitude = longitude,
+        type = name,
+        sessionId = sesId
+    )
+
+    // Save Point
+    return addPoint(point)
 }
