@@ -68,6 +68,7 @@ interface ApiService {
 
     @POST("recordings/{id}/locations")
     suspend fun uploadLocations(
+        @Header("Authorization") authorization: String,
         @Path("id") id: String,
         @Body body: JsonElement
     ): JsonElement
