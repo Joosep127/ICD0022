@@ -5,6 +5,8 @@ import android.annotation.SuppressLint
 import android.content.Context
 import android.content.SharedPreferences
 import android.content.pm.PackageManager
+import android.location.Location
+import android.os.SystemClock
 import android.util.Log
 import androidx.core.app.ActivityCompat
 import com.example.androidgpssportsmap.api.Connection
@@ -202,6 +204,42 @@ fun recordPosition(
         sessionId = sesId
     )
 
-    // Save Point
-    return addPoint(point)
+    if (filter(point)) {
+        return addPoint(point)
+    }
+    Log.e("ALERT", "Didn't pass the filter")
+    return -1L
+}
+private const val MIN_DISTANCE_M = 5f   // smaller moves are treated as GPS jitter
+private const val MAX_SPEED_MPS = 12f   // faster than this is treated as a GPS jump
+
+private var lastAccepted: Point? = null
+private var lastAcceptedTime = 0L
+
+fun filter(point: Point): Boolean {
+    if (point.latitude !in -90.0..90.0 || point.longitude !in -180.0..180.0) return false
+    if (point.latitude == 0.0 && point.longitude == 0.0) return false
+
+    if (point.type != "LOC") return true
+
+    val now = SystemClock.elapsedRealtime()
+    val previous = lastAccepted
+
+    if (previous != null && previous.sessionId == point.sessionId) {
+        val result = FloatArray(1)
+        Location.distanceBetween(
+            previous.latitude, previous.longitude,
+            point.latitude, point.longitude,
+            result
+        )
+        val distance = result[0]
+        val seconds = (now - lastAcceptedTime) / 1000f
+
+        if (distance < MIN_DISTANCE_M) return false
+        if (seconds > 0f && distance / seconds > MAX_SPEED_MPS) return false
+    }
+
+    lastAccepted = point
+    lastAcceptedTime = now
+    return true
 }

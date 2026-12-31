@@ -15,7 +15,8 @@ private const val RECORDING_INTERVAL_MS = 10_000L
 /** Saves a "LOC" point every few seconds while a movement is active. */
 class PositionRecorder(
     private val context: Context,
-    private val locationClient: FusedLocationProviderClient
+    private val locationClient: FusedLocationProviderClient,
+    private val onPointSaved: () -> Unit
 ) {
     private var isRecording = false
     private var lastRecordingTime = 0L
@@ -29,6 +30,7 @@ class PositionRecorder(
 
     private val callback = object : LocationCallback() {
         override fun onLocationResult(locationResult: LocationResult) {
+            Log.d("Recording", "AAAAAAAa")
             if (!isRecording) return
             val location = locationResult.lastLocation ?: return
 
@@ -37,7 +39,8 @@ class PositionRecorder(
             lastRecordingTime = currentTime
 
             try {
-                recordPosition("LOC", location.latitude, location.longitude, context)
+                val id = recordPosition("LOC", location.latitude, location.longitude, context)
+                if (id != -1L) onPointSaved()
             } catch (e: Exception) {
                 Log.e("GPS", "Position recording failed", e)
             }

@@ -21,16 +21,19 @@ import com.example.androidgpssportsmap.utils.getSessionTypes
 import com.example.androidgpssportsmap.utils.hasLocationPermission
 import com.example.androidgpssportsmap.utils.initAuthPrefs
 import com.example.androidgpssportsmap.utils.initSessionPrefs
+import com.example.androidgpssportsmap.utils.initStatUtils
 import com.example.androidgpssportsmap.utils.isAuthenticated
 import com.example.androidgpssportsmap.utils.logout
 import com.example.androidgpssportsmap.utils.onSwipeRight
 import com.example.androidgpssportsmap.utils.renew
 import com.example.androidgpssportsmap.utils.setupCollapsiblePanel
 import com.example.androidgpssportsmap.utils.stopSession
+import com.example.androidgpssportsmap.utils.updateStats
 import com.google.android.gms.location.LocationServices
 import com.google.android.gms.maps.GoogleMap
 import com.google.android.gms.maps.OnMapReadyCallback
 import com.google.android.gms.maps.SupportMapFragment
+import kotlinx.coroutines.delay
 import okio.IOException
 import kotlinx.coroutines.launch
 import org.json.JSONArray
@@ -44,6 +47,29 @@ class MainActivity : AppCompatActivity(), OnMapReadyCallback {
     lateinit var sessionTypes: JSONArray
     private var authChecked = false
 
+    private var sessionStartTime = 0L
+
+    private var statsJob: kotlinx.coroutines.Job? = null
+
+    private fun startStatsUpdater() {
+        if (statsJob?.isActive == true) return
+
+        statsJob = lifecycleScope.launch {
+            while (true) {
+                updateStats(
+                    findViewById(android.R.id.content),
+                    sessionStartTime
+                )
+                delay(1000)
+            }
+        }
+    }
+
+    private fun stopStatsUpdater() {
+        statsJob?.cancel()
+        statsJob = null
+    }
+
     private val locationPermissionRequest =
         registerForActivityResult(
             ActivityResultContracts.RequestMultiplePermissions()
@@ -55,13 +81,16 @@ class MainActivity : AppCompatActivity(), OnMapReadyCallback {
         super.onCreate(savedInstanceState)
         initAuthPrefs(this)
         initSessionPrefs(this)
+        initStatUtils(this)
         enableEdgeToEdge()
         setContentView(R.layout.activity_main)
 
         positionRecorder = PositionRecorder(
             this,
             LocationServices.getFusedLocationProviderClient(this)
-        )
+        ) {
+            routeRenderer?.update()
+        }
 
         val mapFragment = supportFragmentManager
             .findFragmentById(R.id.map) as? SupportMapFragment
@@ -96,6 +125,7 @@ class MainActivity : AppCompatActivity(), OnMapReadyCallback {
         }
         mapController = controller
         routeRenderer = RouteRenderer(googleMap)
+        routeRenderer?.update()
 
         controller.bindCompass(findViewById(R.id.compass_button))
         followButton.text = "◎"
@@ -197,12 +227,24 @@ class MainActivity : AppCompatActivity(), OnMapReadyCallback {
                 newMovButton.visibility = View.VISIBLE
                 currentMovementText.text = "No active movement"
                 stopButton.text = "☰"
+
                 positionRecorder.stop()
+                stopStatsUpdater()
+
+                sessionStartTime = 0L
+
             } else {
                 newMovButton.visibility = View.GONE
                 currentMovementText.text = "Current: ${currentSession.get("name")}"
                 stopButton.text = "Stop"
+
                 positionRecorder.start()
+
+                if (sessionStartTime == 0L) {
+                    sessionStartTime = System.currentTimeMillis()
+                }
+
+                startStatsUpdater()
             }
         }
     }
