@@ -36,7 +36,7 @@ class PointDbHelper(context: Context) : SQLiteOpenHelper(
                 ${PointContract.PointEntry.COLUMN_LONGITUDE} REAL NOT NULL,
                 ${PointContract.PointEntry.COLUMN_RECORDED_AT} TEXT NOT NULL,
                 ${PointContract.PointEntry.COLUMN_TYPE} TEXT NOT NULL,
-                ${PointContract.PointEntry.COLUMN_ACCURACY} INTEGER NOT NULL,
+                ${PointContract.PointEntry.COLUMN_ACCURACY} REAL NOT NULL,
                 ${PointContract.PointEntry.COLUMN_SESSION_ID} TEXT NOT NULL,
                 ${PointContract.PointEntry.COLUMN_BREAK_BEFORE} INTEGER NOT NULL DEFAULT 0
             )
@@ -175,7 +175,7 @@ class PointDbHelper(context: Context) : SQLiteOpenHelper(
                             )
                         ),
 
-                        accuracy = it.getInt(
+                        accuracy = it.getFloat(
                             it.getColumnIndexOrThrow(
                                 PointContract.PointEntry.COLUMN_ACCURACY
                             )

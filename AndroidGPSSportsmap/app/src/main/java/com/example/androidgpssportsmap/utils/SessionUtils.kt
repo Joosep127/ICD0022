@@ -1,7 +1,6 @@
 package com.example.androidgpssportsmap.utils
 
 import android.Manifest
-import android.annotation.SuppressLint
 import android.content.Context
 import android.content.SharedPreferences
 import android.content.pm.PackageManager
@@ -11,17 +10,14 @@ import android.os.SystemClock
 import android.util.Log
 import androidx.annotation.RequiresApi
 import androidx.core.app.ActivityCompat
-import androidx.core.content.edit
 import com.example.androidgpssportsmap.api.Connection
 import com.example.androidgpssportsmap.db.PointDbHelper
 import com.example.androidgpssportsmap.model.Point
 import com.example.androidgpssportsmap.model.SessionRequest
-import com.google.gson.JsonArray
 import com.google.gson.JsonObject
 import kotlin.uuid.ExperimentalUuidApi
 import kotlin.uuid.Uuid
 import org.json.JSONArray
-import org.json.JSONObject
 import java.time.Instant
 import kotlin.time.Clock
 import kotlin.time.ExperimentalTime
@@ -35,6 +31,7 @@ fun initSessionPrefs(context: Context) {
         Context.MODE_PRIVATE
     )
     pointDb = PointDbHelper(context)
+    QueueManager.init(context)
 }
 
 suspend fun getSessionTypes(): JSONArray? {
@@ -182,7 +179,7 @@ fun recordPosition(
     name: String,
     latitude: Double? = null,
     longitude: Double? = null,
-    accuracy: Int = 0,
+    accuracy: Float = 0.toFloat(),
     context: Context
 ): Long {
 
@@ -232,7 +229,9 @@ fun recordPosition(
         point.breakBefore = true
     }
     if (filter(point)) {
-        return addPoint(point)
+        val rowId = addPoint(point)
+        QueueManager.add(sesId, name, latitude, longitude, accuracy, point.breakBefore)
+        return rowId
     }
 
     Log.e("ALERT", "Didn't pass the filter")

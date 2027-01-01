@@ -3,11 +3,13 @@ package com.example.androidgpssportsmap.utils
 import android.content.Context
 import com.example.androidgpssportsmap.model.RenewRefreshTokenRequest
 import android.content.SharedPreferences
+import android.util.Base64
 import android.util.Log
 import com.example.androidgpssportsmap.api.Connection
 import com.example.androidgpssportsmap.model.CredentialRequest
 import com.google.gson.JsonElement
 import com.google.gson.JsonObject
+import org.json.JSONObject
 
 
 val JWTEXPIRE = 3600
@@ -69,6 +71,7 @@ suspend fun register(email: String, password: String) {
     )
 
     saveTokens(response)
+    saveEmail(email)
 }
 
 suspend fun login(email: String, password: String) {
@@ -81,6 +84,7 @@ suspend fun login(email: String, password: String) {
         )
     )
     saveTokens(response)
+    saveEmail(email)
 }
 
 suspend fun logout() {
@@ -117,4 +121,13 @@ fun readToken(key: String): String {
     val now = System.currentTimeMillis()
     authPrefs.edit().putLong("last_used", now).apply()
     return value
+}
+
+fun getUserEmail(): String? {
+    authPrefs.getString("email", null)?.let { return it }
+    return null
+}
+
+private fun saveEmail(email: String) {
+    authPrefs.edit().putString("email", email.trim().lowercase()).apply()
 }

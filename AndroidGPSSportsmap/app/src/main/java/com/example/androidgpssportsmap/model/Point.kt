@@ -5,7 +5,7 @@ data class Point(
     val longitude: Double,
     val recordedAt: String,
     val type: String, // LOC, WP, CP
-    val accuracy: Int = 0,
+    val accuracy: Float = 0.toFloat(),
     val id: Long = 0,
     val sessionId: String,
     var breakBefore: Boolean

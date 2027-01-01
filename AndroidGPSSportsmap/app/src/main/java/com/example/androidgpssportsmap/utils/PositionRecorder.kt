@@ -44,7 +44,7 @@ class PositionRecorder(
                     name = "LOC",
                     latitude = location.latitude,
                     longitude = location.longitude,
-                    accuracy = location.accuracy.toInt(),
+                    accuracy = location.accuracy,
                     context = context
                 )
                 if (id != -1L) onPointSaved()
